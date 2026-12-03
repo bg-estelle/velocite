@@ -1,4 +1,4 @@
-# Paramètres du projet (certains ne sont pas encore lus par le code : à vous de le voir)
+# Paramètres du projet : on change un réglage ici, jamais dans le code (graines lues par prepare et train)
 prepare:
   test_size: 0.2
   seed: 42
