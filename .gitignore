@@ -1,0 +1,13 @@
+# Environnement virtuel Python (se recrée avec : python -m venv .venv)
+.venv/
+# Fichiers compilés par Python et caches des outils
+__pycache__/
+.pytest_cache/
+# Tout ce que l'on peut régénérer avec ./run.sh
+data/processed/
+models/
+# Fichiers d'éditeur et du système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
