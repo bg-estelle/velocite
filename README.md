@@ -57,24 +57,23 @@ app/main.py                API FastAPI (/health, /predict)
 tests/                     tests pytest : données, qualité, modèle, API
 ```
 
-## Installation (Python 3.12 conseillé)
+## Installation (Python 3.12)
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
+source .venv/bin/activate          # Windows (Git Bash) : source .venv/Scripts/activate
+pip install -r requirements.txt    # versions épinglées avec ==
 ```
 
-Sur Mac, `md5sum` n'existe pas : `md5 -r fichier` donne la même empreinte.
+L'empreinte md5 est contrôlée en Python (`hashlib`) : cela marche aussi sur Mac, où
+`md5sum` n'existe pas, et dans la CI.
 
 ## Utilisation (toujours depuis la racine du projet)
 
 ```bash
-python src/prepare.py
-python src/train.py
-python src/evaluate.py
+./run.sh                           # données (md5) -> prepare -> train -> evaluate -> porte de qualité
+pytest                             # tests des données, de la qualité, du modèle et de l'API
 python src/predict.py data/raw/releves.csv
-pytest                             # test_api.py : 2 tests « skipped » à compléter
 uvicorn app.main:app --port 8000   # puis http://127.0.0.1:8000/docs
 ```
 
