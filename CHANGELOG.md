@@ -22,6 +22,9 @@ graines, seuils, API) est identique. La porte de qualité accepte la nouvelle ve
 | ROC AUC moyenne sur 5 graines | 0,8541 | **0,8590** | +0,0049 |
 
 - Image Docker `velocite:1.1.0`. Retour à la version précédente : `velocite:1.0.0`.
+- Outillage (sans effet sur le modèle) : l'image ne tourne plus en root (`USER velocite`),
+  Dependabot surveille les dépendances, et chaque étiquette `v*` publie l'image sur
+  `ghcr.io/bg-estelle/velocite`.
 
 ## 1.0.0 — 4 décembre 2026 — première version livrée
 

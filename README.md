@@ -120,14 +120,16 @@ avec Python 3.12. Le badge en haut de cette page affiche le résultat du dernier
 
 ## Docker
 
+Sorties relevées avec la version actuelle (1.1.0) :
+
 ```
 $ VERSION=$(cat VERSION) docker compose up -d --build
 $ docker compose ps
-NAME                 IMAGE            COMMAND                  SERVICE   CREATED          STATUS                    PORTS
-kit-velocite-api-1   velocite:1.0.0   "uvicorn app.main:ap…"   api       25 seconds ago   Up 24 seconds (healthy)   0.0.0.0:8000->8000/tcp
+NAME                 IMAGE            COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+kit-velocite-api-1   velocite:1.1.0   "uvicorn app.main:ap…"   api       9 seconds ago   Up 7 seconds (healthy)   0.0.0.0:8000->8000/tcp
 
 $ curl http://127.0.0.1:8000/health
-{"status":"ok","version":"1.0.0"}
+{"status":"ok","version":"1.1.0"}
 ```
 
 Une sortie de concert, un mardi soir de pluie, 3 vélos restants :
@@ -135,7 +137,7 @@ Une sortie de concert, un mardi soir de pluie, 3 vélos restants :
 ```
 $ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
-{"risque":0.74,"vide_dans_1h":true,"version":"1.0.0"}
+{"risque":0.749,"vide_dans_1h":true,"version":"1.1.0"}
 ```
 
 Le même relevé avec `"meteo": "neige"` est refusé (422, et non plus 500) :
@@ -144,7 +146,7 @@ Le même relevé avec `"meteo": "neige"` est refusé (422, et non plus 500) :
 $ curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
   -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"neige","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
 HTTP/1.1 422 Unprocessable Entity
-date: Fri, 04 Dec 2026 11:09:03 GMT
+date: Fri, 04 Dec 2026 11:35:48 GMT
 server: uvicorn
 content-length: 183
 content-type: application/json
@@ -196,6 +198,28 @@ Pour reconstruire une version précise à partir de son étiquette :
 git switch --detach v1.0.0
 ./run.sh
 docker build -t velocite:1.0.0 .
+```
+
+## Bonus (hors programme)
+
+| Bonus | À quoi il sert | Preuve |
+|---|---|---|
+| Image non-root | Le service tourne sous un utilisateur sans droits d'administration (`USER velocite` dans le `Dockerfile`) : si l'API était compromise, l'attaquant ne pourrait ni installer ni modifier le système du conteneur. | `docker compose exec api whoami` affiche `velocite` (voir ci-dessous) |
+| Dependabot | [`.github/dependabot.yml`](.github/dependabot.yml) surveille chaque semaine `requirements.txt` et les actions GitHub, et ouvre une pull request quand une mise à jour (ou un correctif de sécurité) existe ; la CI la vérifie avant fusion. | Onglet *Insights › Dependency graph › Dependabot* du dépôt |
+| Publication sur GHCR | [`.github/workflows/publier-image.yml`](.github/workflows/publier-image.yml) construit l'image à chaque étiquette `v*` et la publie sur GitHub Container Registry, avec le seul jeton automatique `GITHUB_TOKEN` : on récupère une version sans la reconstruire. | Onglet *Packages* du dépôt : `ghcr.io/bg-estelle/velocite:1.1.0` |
+
+```
+$ docker compose exec api whoami
+velocite
+$ docker compose exec api id
+uid=1000(velocite) gid=1000(velocite) groups=1000(velocite)
+```
+
+Récupérer l'image publiée, sans rien reconstruire :
+
+```bash
+docker pull ghcr.io/bg-estelle/velocite:1.1.0
+docker run --rm -p 8000:8000 ghcr.io/bg-estelle/velocite:1.1.0
 ```
 
 ## Défauts trouvés
