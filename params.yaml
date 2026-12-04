@@ -7,3 +7,8 @@ train:
   n_estimators: 200
   max_depth: 8
   seed: 42
+
+# Seuils de qualité : en dessous, run.sh s'arrête et le modèle est refusé (justification : README)
+seuils:
+  roc_auc_min: 0.80
+  f1_min: 0.50
