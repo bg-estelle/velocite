@@ -1,0 +1,30 @@
+# Intégration continue de VéloCité : à chaque push sur main et à chaque pull request,
+# GitHub prend une machine neuve, installe le projet, lance la chaîne puis les tests.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:        # bouton « Run workflow » dans l'onglet Actions
+
+jobs:
+  verifier:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Récupérer le code du dépôt
+        uses: actions/checkout@v7
+
+      - name: Installer Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Chaîne complète (md5, entraînement, évaluation, porte de qualité)
+        run: ./run.sh
+
+      - name: Tests
+        run: pytest -v

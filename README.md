@@ -4,7 +4,7 @@ TP maison du cours MLOps (aivancity, PGE3), **en binôme**. **Version de départ
 d'un data scientist, qui « marche sur son PC ». À vous d'en faire un service
 reproductible, testé, intégré en continu, conteneurisé et livré en **deux versions** (consignes :
 `tp-maison-velocite.html`). À rendre le **dimanche 6 décembre 2026 à 23h59**, sur Blackboard : le **projet en ZIP** + le lien du **dépôt GitHub public**.
-
+![CI](https://github.com/bg-estelle/velocite/actions/workflows/ci.yml/badge.svg)
 ## Le cas
 
 VéloCité est une équipe **fictive** d'exploitation de vélos en libre-service. Elle
