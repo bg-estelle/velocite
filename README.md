@@ -1,10 +1,13 @@
 # VéloCité : la station de vélos de l'Accor Arena sera-t-elle vide dans l'heure ?
 
-TP maison du cours MLOps (aivancity, PGE3), **en binôme**. **Version de départ** : le prototype
-d'un data scientist, qui « marche sur son PC ». À vous d'en faire un service
-reproductible, testé, intégré en continu, conteneurisé et livré en **deux versions** (consignes :
-`tp-maison-velocite.html`). À rendre le **dimanche 6 décembre 2026 à 23h59**, sur Blackboard : le **projet en ZIP** + le lien du **dépôt GitHub public**.
 ![CI](https://github.com/bg-estelle/velocite/actions/workflows/ci.yml/badge.svg)
+
+TP maison du cours MLOps (aivancity, PGE3), en binôme : **Estelle Baya** et **Arthur Peyronnet**.
+Le prototype d'un data scientist, qui « marchait sur son PC », devenu un service versionné,
+reproductible, testé, vérifié par une CI, conteneurisé et livré en deux versions.
+
+Dépôt : <https://github.com/bg-estelle/velocite>
+
 ## Le cas
 
 VéloCité est une équipe **fictive** d'exploitation de vélos en libre-service. Elle
@@ -38,6 +41,28 @@ l'avance un camion de vélos.
 | `evenement_nom` | nom de l'artiste ou du spectacle (vide sinon) |
 | `vide_dans_1h` | **cible** : 1 si la station a été vide dans l'heure suivante |
 
+## Tout relancer depuis un poste neuf
+
+Prérequis : Git, Python 3.12, Docker (ou GitHub Codespaces). Sous Windows, utiliser **Git Bash**
+(`run.sh` est un script bash).
+
+```bash
+git clone https://github.com/bg-estelle/velocite.git
+cd velocite
+python -m venv .venv
+source .venv/bin/activate          # Windows (Git Bash) : source .venv/Scripts/activate
+pip install -r requirements.txt    # versions épinglées avec ==
+./run.sh                           # données (md5) -> prepare -> train -> evaluate -> porte de qualité
+pytest                             # 38 tests : données, qualité, modèle, API
+VERSION=$(cat VERSION) docker compose up -d --build
+docker compose ps                  # STATUS : healthy
+curl http://127.0.0.1:8000/health
+docker compose down
+```
+
+Sans Docker : `uvicorn app.main:app --port 8000`, puis <http://127.0.0.1:8000/docs>.
+Prédictions sur un fichier : `python src/predict.py data/raw/releves.csv`.
+
 ## Structure
 
 ```
@@ -53,45 +78,25 @@ src/train.py               entraînement -> models/model.pkl
 src/evaluate.py            évaluation -> metrics.json
 src/verifier_qualite.py    porte de qualité : refuse le modèle sous les seuils
 src/predict.py             prédiction sur un CSV
-app/main.py                API FastAPI (/health, /predict)
+app/main.py                API FastAPI (/health, /predict), entrées validées
 tests/                     tests pytest : données, qualité, modèle, API
-```
-
-## Installation (Python 3.12)
-
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows (Git Bash) : source .venv/Scripts/activate
-pip install -r requirements.txt    # versions épinglées avec ==
-```
-
-L'empreinte md5 est contrôlée en Python (`hashlib`) : cela marche aussi sur Mac, où
-`md5sum` n'existe pas, et dans la CI.
-
-## Utilisation (toujours depuis la racine du projet)
-
-```bash
-./run.sh                           # données (md5) -> prepare -> train -> evaluate -> porte de qualité
-pytest                             # tests des données, de la qualité, du modèle et de l'API
-python src/predict.py data/raw/releves.csv
-uvicorn app.main:app --port 8000   # puis http://127.0.0.1:8000/docs
-```
-
-Exemple : sortie de concert, un mardi soir de pluie, 3 vélos restants :
-
-```bash
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
-  -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
+.github/workflows/ci.yml   intégration continue (GitHub Actions)
+Dockerfile, compose.yaml   image python:3.12-slim et service avec healthcheck
+VERSION, CHANGELOG.md      version livrée et journal des versions
 ```
 
 ## Reproductibilité
 
 Deux `./run.sh` de suite donnent exactement le même `metrics.json`, et `git status` reste
-propre :
+propre. On obtient les mêmes métriques sur nos deux PC Windows et dans la CI sous Linux :
 
 ```json
 {"accuracy": 0.7807, "f1": 0.5874, "roc_auc": 0.8588}
 ```
+
+Ce qui le garantit : les graines (`seed`) lues dans `params.yaml`, les versions épinglées
+(`==`), l'empreinte md5 des données contrôlée en Python (`hashlib`, qui marche aussi sur Mac et
+dans la CI) et les fins de ligne LF imposées par `.gitattributes`.
 
 ## Seuils de qualité (`params.yaml`)
 
@@ -105,7 +110,57 @@ propre :
 Tous les réglages raisonnables de `max_depth` (3 à 12) et `n_estimators` (100 à 400) passent
 ces seuils : la porte refuse un modèle cassé, pas une évolution normale.
 
+## Intégration continue
+
+Le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) lance `./run.sh` puis
+`pytest` à chaque push sur `main` et à chaque pull request, sur une machine Ubuntu neuve
+avec Python 3.12. Le badge en haut de cette page affiche le résultat du dernier passage sur
+`main` ; l'historique est dans l'onglet [Actions](https://github.com/bg-estelle/velocite/actions).
+
+## Docker
+
+```
+$ VERSION=$(cat VERSION) docker compose up -d --build
+$ docker compose ps
+NAME                 IMAGE            COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+kit-velocite-api-1   velocite:1.0.0   "uvicorn app.main:ap…"   api       25 seconds ago   Up 24 seconds (healthy)   0.0.0.0:8000->8000/tcp
+
+$ curl http://127.0.0.1:8000/health
+{"status":"ok","version":"1.0.0"}
+```
+
+Une sortie de concert, un mardi soir de pluie, 3 vélos restants :
+
+```
+$ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+  -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"pluie","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
+{"risque":0.74,"vide_dans_1h":true,"version":"1.0.0"}
+```
+
+Le même relevé avec `"meteo": "neige"` est refusé (422, et non plus 500) :
+
+```
+$ curl -i -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+  -d '{"heure":22,"jour_semaine":"mardi","vacances_scolaires":0,"jour_ferie":0,"meteo":"neige","temperature":9.5,"velos_dispo":3,"evenement_arena":"concert"}'
+HTTP/1.1 422 Unprocessable Entity
+date: Fri, 04 Dec 2026 11:09:03 GMT
+server: uvicorn
+content-length: 183
+content-type: application/json
+
+{"detail":[{"type":"literal_error","loc":["body","meteo"],"msg":"Input should be 'soleil', 'nuageux' or 'pluie'","input":"neige","ctx":{"expected":"'soleil', 'nuageux' or 'pluie'"}}]}
+```
+
+`"heure": 25` renvoie aussi 422.
+
+## Versions
+
+Voir [`CHANGELOG.md`](CHANGELOG.md). Chaque version a une étiquette Git (`v1.0.0`…) et une
+image Docker du même numéro (`velocite:1.0.0`…), et `/health` dit quelle version répond.
+
 ## Défauts trouvés
+
+### Reproductibilité, tests et qualité (Estelle)
 
 | Défaut | Cause | Correction |
 |---|---|---|
@@ -113,7 +168,18 @@ ces seuils : la porte refuse un modèle cassé, pas une évolution normale.
 | Idem (deuxième cause) | `RandomForestClassifier` sans `random_state` : une forêt différente à chaque fois | `random_state=params["seed"]` dans `src/train.py` |
 | L'installation changera dans six mois | `requirements.txt` sans versions : `pip` prend la dernière (pandas 3.1.2 est même bloquée par Windows sur un poste) | Versions épinglées avec `==`, Python 3.12 (`.python-version`) |
 | Rien ne garantit que les données sont celles attendues | Aucune empreinte des données | `data/raw/empreintes.md5` + `src/verifier_donnees.py` (hashlib), première étape de `run.sh` |
-| Empreinte md5 différente entre Windows et Linux | Git convertit les fins de ligne en CRLF sous Windows | `.gitattributes` : LF partout |
+| Empreinte md5 différente entre Windows et Linux (vu sur le clone neuf d'Arthur) | `meteo_bercy.csv` est livré en CRLF et Git for Windows convertit les fins de ligne en CRLF | `.gitattributes` : LF partout ; empreinte calculée sur la version LF |
 | Pas de commande unique pour tout relancer | Les étapes se lancent à la main, dans le bon ordre | `run.sh` avec `set -e` |
 | Rien n'empêche de livrer un modèle moins bon | Aucun seuil, aucun contrôle | Seuils dans `params.yaml`, `src/verifier_qualite.py` appelé par `run.sh` |
 | Pas de tests des données, de la qualité ni de l'API | `test_api.py` n'était qu'un squelette | `tests/test_donnees.py`, `test_qualite.py`, `test_modele.py`, `test_api.py` complété |
+
+### API et mise en service (Arthur)
+
+| Défaut | Cause | Correction |
+|---|---|---|
+| `"meteo": "neige"` renvoie une erreur 500 | `meteo: str` accepte tout, puis `KeyError` dans `preparer` | `Literal["soleil", "nuageux", "pluie"]` dans `Releve` : 422 |
+| `"heure": 25`, vélos négatifs, indicateurs à 2 ou champ inconnu acceptés (200) | Aucune contrainte sur les champs | `Field(ge=..., le=...)`, `Literal[0, 1]`, `extra="forbid"` : 422 |
+| On ne sait pas quelle version répond | `/health` sans version | Fichier `VERSION`, lu par l'API et renvoyé par `/health` et `/predict` |
+| L'API casse si on la lance depuis un autre dossier (et dans Docker) | Chemins relatifs au dossier courant | Chemins calculés depuis `__file__` |
+| Rien ne vérifie automatiquement chaque changement | Pas d'intégration continue | Workflow GitHub Actions et badge |
+| Le service ne se lance pas pareil partout | Pas d'image, pas de configuration de service | `Dockerfile` (`python:3.12-slim`), `compose.yaml` avec healthcheck |
