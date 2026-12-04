@@ -14,5 +14,10 @@ COPY app/ app/
 COPY models/model.pkl models/
 COPY VERSION .
 
+# Bonus : le service ne tourne pas en root. Un utilisateur sans droits d'administration
+# limite les dégâts si l'API était compromise (il ne peut ni installer ni modifier le système).
+RUN useradd --create-home --uid 1000 velocite
+USER velocite
+
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,12 @@
+# Bonus : Dependabot surveille nos dépendances et ouvre une pull request quand une version plus
+# récente (ou un correctif de sécurité) existe. La CI vérifie alors la mise à jour avant de la fusionner.
+version: 2
+updates:
+  - package-ecosystem: "pip"              # requirements.txt (versions épinglées avec ==)
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"   # actions utilisées dans .github/workflows/
+    directory: "/"
+    schedule:
+      interval: "weekly"

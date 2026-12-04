@@ -1,0 +1,42 @@
+# Bonus : à chaque étiquette v* (v1.0.0, v1.1.0…), on construit l'image et on la publie sur
+# GitHub Container Registry (ghcr.io). Elle apparaît dans l'onglet « Packages » du dépôt.
+# Aucun jeton à créer : le jeton automatique secrets.GITHUB_TOKEN suffit.
+name: Publier l'image
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write          # nécessaire pour publier sur ghcr.io
+
+jobs:
+  publier:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Récupérer le code de l'étiquette
+        uses: actions/checkout@v7
+
+      - name: Installer Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Entraîner le modèle (l'image a besoin de models/model.pkl)
+        run: |
+          pip install -r requirements.txt
+          ./run.sh
+
+      - name: Se connecter à ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Construire et publier ghcr.io/<dépôt>:<version>
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
+          VERSION=$(cat VERSION)
+          docker build \
+            --label org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY} \
+            -t $IMAGE:$VERSION -t $IMAGE:latest .
+          docker push $IMAGE:$VERSION
+          docker push $IMAGE:latest
