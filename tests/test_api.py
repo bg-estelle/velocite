@@ -12,10 +12,6 @@ RELEVE = {"heure": 22, "jour_semaine": "mardi", "vacances_scolaires": 0, "jour_f
           "meteo": "pluie", "temperature": 9.5, "velos_dispo": 3,
           "evenement_arena": "concert"}
 
-A_CORRIGER = pytest.mark.xfail(strict=True,
-                               reason="défaut connu : validation des entrées (branche docker)")
-
-
 @pytest.fixture(scope="module")
 def api():
     """Un faux client HTTP qui appelle l'API sans lancer uvicorn."""
