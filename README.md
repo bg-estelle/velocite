@@ -81,6 +81,8 @@ src/predict.py             prédiction sur un CSV
 app/main.py                API FastAPI (/health, /predict), entrées validées
 tests/                     tests pytest : données, qualité, modèle, API
 .github/workflows/ci.yml   intégration continue (GitHub Actions)
+.github/workflows/publier-image.yml   publication de l'image sur GHCR (étiquettes v*)
+.github/dependabot.yml     surveillance des dépendances
 Dockerfile, compose.yaml   image python:3.12-slim et service avec healthcheck
 VERSION, CHANGELOG.md      version livrée et journal des versions
 ```
