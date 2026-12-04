@@ -5,7 +5,7 @@ prepare:
 
 train:
   n_estimators: 200
-  max_depth: 8
+  max_depth: 4
   seed: 42
 
 # Seuils de qualité : en dessous, run.sh s'arrête et le modèle est refusé (justification : README)

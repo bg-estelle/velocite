@@ -88,10 +88,11 @@ VERSION, CHANGELOG.md      version livrée et journal des versions
 ## Reproductibilité
 
 Deux `./run.sh` de suite donnent exactement le même `metrics.json`, et `git status` reste
-propre. On obtient les mêmes métriques sur nos deux PC Windows et dans la CI sous Linux :
+propre. On obtient les mêmes métriques sur nos deux PC Windows et dans la CI sous Linux
+(v1.0.0 : `{"accuracy": 0.7807, "f1": 0.5874, "roc_auc": 0.8588}`). Version actuelle, v1.1.0 :
 
 ```json
-{"accuracy": 0.7807, "f1": 0.5874, "roc_auc": 0.8588}
+{"accuracy": 0.7658, "f1": 0.5882, "roc_auc": 0.8628}
 ```
 
 Ce qui le garantit : les graines (`seed`) lues dans `params.yaml`, les versions épinglées
@@ -104,8 +105,8 @@ dans la CI) et les fins de ligne LF imposées par `.gitattributes`.
 
 | Seuil | Valeur | Pourquoi |
 |---|---|---|
-| `roc_auc_min` | 0.80 | Un modèle au hasard a 0,5. À 0,80, le modèle classe correctement 4 paires « vide / pas vide » sur 5. Le modèle actuel est à 0,859 ; changer la graine ne le fait varier que d'environ 0,01 : la marge est suffisante. |
-| `f1_min` | 0.50 | La station est vide dans l'heure dans 20 % des cas. Prédire « vide » à chaque heure (envoyer un camion en permanence) donne déjà F1 = 0,334. On exige nettement mieux. Le modèle actuel est à 0,587. |
+| `roc_auc_min` | 0.80 | Un modèle au hasard a 0,5. À 0,80, le modèle classe correctement 4 paires « vide / pas vide » sur 5. Le modèle de la v1.0.0 est à 0,859 (0,863 en v1.1.0) ; changer la graine ne le fait varier que d'environ 0,01 : la marge est suffisante. |
+| `f1_min` | 0.50 | La station est vide dans l'heure dans 20 % des cas. Prédire « vide » à chaque heure (envoyer un camion en permanence) donne déjà F1 = 0,334. On exige nettement mieux. Le modèle de la v1.0.0 est à 0,587 (0,588 en v1.1.0). |
 
 Tous les réglages raisonnables de `max_depth` (3 à 12) et `n_estimators` (100 à 400) passent
 ces seuils : la porte refuse un modèle cassé, pas une évolution normale.
@@ -155,8 +156,47 @@ content-type: application/json
 
 ## Versions
 
-Voir [`CHANGELOG.md`](CHANGELOG.md). Chaque version a une étiquette Git (`v1.0.0`…) et une
-image Docker du même numéro (`velocite:1.0.0`…), et `/health` dit quelle version répond.
+Voir [`CHANGELOG.md`](CHANGELOG.md). Chaque version a une étiquette Git (`v1.0.0`, `v1.1.0`) et
+une image Docker du même numéro (`velocite:1.0.0`, `velocite:1.1.0`), et `/health` dit quelle
+version répond.
+
+| Version | Changement | ROC AUC | F1 | Rappel |
+|---|---|---:|---:|---:|
+| 1.0.0 | projet corrigé, `max_depth: 8` | 0,8588 | 0,5874 | 42 / 54 |
+| 1.1.0 | `max_depth: 4` (un seul réglage changé) | 0,8628 | 0,5882 | 45 / 54 |
+
+**La v1.1.0 est-elle meilleure ?** Oui, légèrement : ROC AUC et F1 en hausse, 3 stations vides
+de plus détectées sur 54, et des arbres moins profonds qui collent moins aux données
+d'entraînement (ROC AUC d'entraînement 0,936 contre 0,989). L'écart reste du même ordre que la
+variation due à la graine (environ 0,01), mais il se retrouve en moyenne sur 5 graines.
+**La garderiez-vous en service ?** Oui : pour VéloCité, rater une station vide coûte plus cher
+qu'envoyer un camion pour rien, et la 1.1.0 rate moins de stations vides (9 au lieu de 12) au
+prix de 7 fausses alertes de plus sur 269 heures. La 1.0.0 reste prête pour un retour arrière.
+
+### Passer de la 1.1.0 à la 1.0.0 (retour arrière)
+
+```
+$ docker run -d --name velocite -p 8000:8000 velocite:1.1.0
+$ curl http://127.0.0.1:8000/health
+{"status":"ok","version":"1.1.0"}
+$ curl -X POST http://127.0.0.1:8000/predict ...      (sortie de concert)
+{"risque":0.749,"vide_dans_1h":true,"version":"1.1.0"}
+
+$ docker rm -f velocite
+$ docker run -d --name velocite -p 8000:8000 velocite:1.0.0
+$ curl http://127.0.0.1:8000/health
+{"status":"ok","version":"1.0.0"}
+$ curl -X POST http://127.0.0.1:8000/predict ...      (sortie de concert)
+{"risque":0.74,"vide_dans_1h":true,"version":"1.0.0"}
+```
+
+Pour reconstruire une version précise à partir de son étiquette :
+
+```bash
+git switch --detach v1.0.0
+./run.sh
+docker build -t velocite:1.0.0 .
+```
 
 ## Défauts trouvés
 
