@@ -1,0 +1,16 @@
+# Lancer  : VERSION=$(cat VERSION) docker compose up -d --build
+# État    : docker compose ps          (STATUS : healthy = /health répond)
+# Arrêter : docker compose down
+services:
+  api:
+    build: .
+    image: velocite:${VERSION:-dev}     # étiquette de l'image = version
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:                        # python:3.12-slim n'a pas curl : on teste en Python
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

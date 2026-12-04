@@ -3,11 +3,6 @@
 À lancer après ./run.sh : l'API charge models/model.pkl à son démarrage.
 Lancer : pytest tests/test_api.py -v   (depuis la racine du projet)
 
-DÉFAUT CONNU, corrigé dans la branche « docker » (app/main.py) : l'API accepte des valeurs
-impossibles (« heure »: 25 -> 200) et plante sur une modalité inconnue (« neige » -> 500).
-Les tests concernés sont marqués A_CORRIGER (xfail strict) : ils documentent le défaut.
-Quand app/main.py valide ses entrées, ils passent, pytest le signale (XPASS -> échec) :
-il faut alors retirer la marque A_CORRIGER, dans la même pull request que la correction.
 """
 import pytest
 
@@ -42,7 +37,6 @@ def test_health(api):
     assert reponse.json()["status"] == "ok"
 
 
-@A_CORRIGER
 def test_health_donne_la_version(api):
     assert "version" in api.get("/health").json()
 
@@ -73,12 +67,10 @@ def test_refuse_un_champ_manquant(api):
     assert api.post("/predict", json=incomplet).status_code == 422
 
 
-@A_CORRIGER
 def test_refuse_une_meteo_inconnue(api):
     assert api.post("/predict", json=RELEVE | {"meteo": "neige"}).status_code == 422
 
 
-@A_CORRIGER
 @pytest.mark.parametrize("champ, valeur", [
     ("heure", 25),                         # une journée a 24 heures (0 à 23)
     ("heure", -1),
@@ -93,6 +85,5 @@ def test_refuse_une_valeur_hors_domaine(api, champ, valeur):
     assert api.post("/predict", json=RELEVE | {champ: valeur}).status_code == 422
 
 
-@A_CORRIGER
 def test_refuse_un_champ_inconnu(api):
     assert api.post("/predict", json=RELEVE | {"age": 40}).status_code == 422
